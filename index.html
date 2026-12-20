@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b1035">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Roue à gages">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Roue à gages</title>
+<style>
+:root{--bg:#1b1035;--bg2:#2a1856;--card:#34206b;--txt:#fff;--mute:#b9aee0;--gold:#ffd23f;--ok:#06d6a0;--ko:#ff5d6c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
+body{background:radial-gradient(120% 80% at 50% 0%,var(--bg2),var(--bg) 70%)}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:max(16px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom))}
+.screen.on{display:flex}
+h1{font-size:clamp(34px,10vw,52px);line-height:1;margin:0;text-align:center;font-weight:900;letter-spacing:-1px}
+h1 span{color:var(--gold)}
+.sub{color:var(--mute);text-align:center;margin:8px 0 0;font-size:15px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+.big{background:var(--gold);color:#2a1856;font-weight:900;font-size:22px;border-radius:999px;padding:16px 34px;box-shadow:0 6px 0 #c9a21a;letter-spacing:.5px}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #c9a21a}
+.big:disabled{opacity:.45}
+.ghost{background:rgba(255,255,255,.12);border-radius:999px;padding:10px 18px;font-weight:700;font-size:15px}
+/* home */
+#home{justify-content:center;gap:22px}
+.panel{background:rgba(255,255,255,.08);border-radius:22px;padding:16px 18px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row label{font-weight:700}
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper button{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.16);font-size:24px;font-weight:900}
+.stepper b{min-width:76px;text-align:center;font-size:24px}
+.sw{width:56px;height:32px;border-radius:99px;background:#554489;position:relative;transition:.2s}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--ok)}.sw.on::after{left:28px}
+.hint{font-size:13px;color:var(--mute);margin:-6px 0 0}
+.rec{color:var(--gold);font-weight:700;text-align:center;min-height:20px}
+/* game */
+#game{justify-content:space-between;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+.top{width:100%;max-width:440px;display:flex;justify-content:space-between;align-items:stretch;gap:10px}
+.box{flex:1;background:rgba(255,255,255,.1);border-radius:18px;padding:8px 10px;text-align:center}
+.box small{display:block;font-size:12px;color:var(--mute);letter-spacing:1px;text-transform:uppercase}
+.box b{font-size:clamp(30px,9vw,42px);font-variant-numeric:tabular-nums;line-height:1.1}
+#pot b{color:var(--gold)}
+#timer.low b{color:var(--ko);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.45}}
+.pop{animation:pop .5s}
+@keyframes pop{30%{transform:scale(1.25)}}
+.wheelwrap{position:relative;display:flex;justify-content:center;align-items:center}
+#wheel{display:block;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45))}
+.pointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:34px solid #fff;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5));z-index:2}
+.hub{position:absolute;width:20%;height:20%;border-radius:50%;background:var(--gold);color:#2a1856;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 5px #fff,0 4px 10px rgba(0,0,0,.4)}
+.bottom{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.mini{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:14px;flex-wrap:wrap;justify-content:center}
+/* sheet */
+.overlay{position:fixed;inset:0;background:rgba(10,4,30,.7);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.overlay.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:480px;border-radius:28px 28px 0 0;padding:22px 22px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;animation:up .3s ease-out;border-top:6px solid var(--c,#fff)}
+@keyframes up{from{transform:translateY(100%)}}
+.sheet .em{font-size:54px;line-height:1}
+.sheet .cat{font-weight:900;letter-spacing:2px;text-transform:uppercase;font-size:13px;color:var(--c)}
+.sheet .txt{font-size:clamp(21px,6vw,27px);font-weight:800;line-height:1.25;min-height:3.8em;display:flex;align-items:center}
+.sheet .val{background:var(--gold);color:#2a1856;font-weight:900;border-radius:99px;padding:4px 16px;font-size:20px}
+.sheet .late{color:var(--ko);font-weight:800;display:none}
+.sheet .btns{display:flex;gap:12px;width:100%}
+.sheet .btns button{flex:1;border-radius:18px;padding:16px 6px;font-weight:900;font-size:18px}
+.yes{background:var(--ok);color:#04382b}.no{background:var(--ko);color:#4a0610}
+.sheet .btns small{display:block;font-weight:700;font-size:12px;opacity:.85}
+#pause .sheet{align-items:center}
+/* end */
+#end{justify-content:center;gap:16px;text-align:center}
+#end .pot{font-size:clamp(70px,24vw,110px);font-weight:900;color:var(--gold);line-height:1}
+.badge{background:var(--ok);color:#04382b;font-weight:900;padding:4px 14px;border-radius:99px}
+.list{max-height:26vh;overflow:auto;width:100%;max-width:380px;text-align:left;font-size:14px;color:var(--mute);background:rgba(255,255,255,.07);border-radius:16px;padding:10px 14px}
+.list div{padding:3px 0}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:20}
+</style>
+</head>
+<body>
+
+<section id="home" class="screen">
+  <div><h1>ROUE <span>À GAGES</span> 🎡</h1><p class="sub">Tourne, relève les défis dans la rue et fais grimper la cagnotte avant la fin du chrono&nbsp;!</p></div>
+  <div class="panel">
+    <div class="row"><label>Durée</label>
+      <div class="stepper"><button id="dm">−</button><b id="dur">10 min</b><button id="dp">+</button></div></div>
+    <div class="row"><label>Pénalité si on passe (−1&nbsp;€)</label><div class="sw" id="pen"></div></div>
+    <p class="hint">Le chrono tourne pendant que tu fais le défi : plus vite tu enchaînes, plus la cagnotte grossit.</p>
+  </div>
+  <button class="big" id="go">C'EST PARTI&nbsp;!</button>
+  <div class="rec" id="rec"></div>
+</section>
+
+<section id="game" class="screen">
+  <div class="top">
+    <div class="box" id="timer"><small>Temps</small><b>10:00</b></div>
+    <div class="box" id="pot"><small>Cagnotte</small><b>0 €</b></div>
+  </div>
+  <div class="wheelwrap" id="ww">
+    <div class="pointer"></div>
+    <canvas id="wheel"></canvas>
+    <div class="hub">GO</div>
+  </div>
+  <div class="bottom">
+    <button class="big" id="spin">TOURNER LA ROUE</button>
+    <div class="mini"><span id="cnt">0 défi réussi</span><button class="ghost" id="pbtn">⏸ Pause</button><button class="ghost" id="quit">🏁 Finir</button></div>
+  </div>
+</section>
+
+<div class="overlay" id="card"><div class="sheet" id="sheet">
+  <div class="em" id="cem"></div><div class="cat" id="ccat"></div>
+  <div class="txt"><span id="ctxt"></span></div>
+  <div class="val" id="cval"></div>
+  <div class="late" id="clate">⏰ Temps écoulé : c'est ton dernier défi !</div>
+  <div class="btns"><button class="no" id="skip">Passer<small id="skipsm"></small></button><button class="yes" id="done">Réussi ✅<small id="donesm"></small></button></div>
+</div></div>
+
+<div class="overlay" id="pause"><div class="sheet" style="--c:#fff">
+  <div class="em">⏸</div><div class="txt" style="min-height:0">Chrono en pause</div>
+  <button class="big" id="resume">REPRENDRE</button>
+</div></div>
+
+<section id="end" class="screen">
+  <h1>TEMPS <span>ÉCOULÉ</span> ⏰</h1>
+  <div class="sub">Votre cagnotte</div>
+  <div class="pot" id="epot">0 €</div>
+  <div id="ebadge"></div>
+  <div class="sub" id="estats"></div>
+  <div class="list" id="elist"></div>
+  <button class="big" id="again">REJOUER</button>
+</section>
+<canvas id="confetti"></canvas>
+
+<script>
+"use strict";
+const CATS={
+  parler:{n:'Parle',e:'💬',c:'#ff5d8f'},
+  rapporter:{n:'Rapporte',e:'🎁',c:'#ffb703'},
+  crier:{n:'Crie',e:'📢',c:'#fb5607'},
+  bouger:{n:'Bouge',e:'💃',c:'#06d6a0'},
+  duo:{n:'Duo',e:'🤝',c:'#4cc9f0'},
+  chance:{n:'Bonus',e:'🎲',c:'#9b5de5'}
+};
+const KEYS=Object.keys(CATS);
+const SEG=[...KEYS,...KEYS]; // 12 cases, jamais deux identiques côte à côte
+// [catégorie, défi, gain en €]
+const DARES=[
+ ['parler','Demande à un passant de te raconter sa meilleure blague.',1],
+ ['parler','Demande à un inconnu son plus beau souvenir de vacances.',1],
+ ['parler','Fais dire « bonjour » dans une langue étrangère à 3 personnes différentes.',2],
+ ['parler','Demande à un inconnu de te trouver un surnom, et garde-le jusqu\'à la fin.',2],
+ ['parler','Fais un high five à 5 inconnus.',2],
+ ['parler','Demande à un passant de vous prendre en photo dans une pose ridicule.',2],
+ ['parler','Obtiens un vrai compliment d\'un inconnu pour ta sœur.',2],
+ ['parler','Demande à un passant de deviner ton métier en 3 questions maximum.',1],
+ ['parler','Demande un conseil de vie à un inconnu et note-le.',1],
+ ['parler','Fais poser un passant avec toi en imitant une célébrité.',3],
+ ['parler','Demande à 3 personnes leur prénom et invente une chanson avec.',3],
+ ['rapporter','Rapporte un objet rouge offert par un passant (pas acheté !).',2],
+ ['rapporter','Rapporte quelque chose de vert en moins de 3 minutes.',2],
+ ['rapporter','Rapporte un petit cadeau offert par un passant (bonbon, autocollant, mouchoir…).',3],
+ ['rapporter','Rapporte une feuille d\'arbre et offre-la à un inconnu avec un discours solennel.',2],
+ ['rapporter','Rapporte la photo d\'un chien ou d\'un chat (avec l\'accord du maître).',1],
+ ['rapporter','Rapporte un objet plus vieux que toi, prêté par un passant le temps d\'un selfie.',3],
+ ['rapporter','Rapporte un élastique, un stylo et un mouchoir : demandés à 3 personnes différentes.',3],
+ ['crier','Crie « BONJOUR TOUT LE MONDE ! » à pleins poumons.',1],
+ ['crier','Crie le nom d\'un légume comme un commentateur qui annonce un but.',1],
+ ['crier','Annonce l\'arrivée de ta sœur comme une star internationale.',2],
+ ['crier','Fais une annonce de gare ultra sérieuse : « Le train de 15h42 aura… un peu de retard. »',2],
+ ['crier','Hurle « VICTOIRE ! » en levant le poing, comme si tu venais de gagner la Coupe du monde.',2],
+ ['crier','Chante le refrain d\'une chanson à tue-tête pendant 15 secondes.',2],
+ ['crier','Pousse ton plus beau cri de Tarzan.',1],
+ ['crier','Fais le commentateur sportif sur ce que fait ta sœur, pendant 30 secondes.',2],
+ ['bouger','Danse comme si personne ne regardait pendant 20 secondes.',1],
+ ['bouger','Défile comme un mannequin sur 15 mètres.',1],
+ ['bouger','Marche à reculons sur 20 pas (ta sœur te guide).',1],
+ ['bouger','Mime une scène de film : les passants doivent deviner.',3],
+ ['bouger','Fais la statue immobile pendant 30 secondes.',2],
+ ['bouger','Parle en rimes avec un inconnu pendant 1 minute.',3],
+ ['bouger','Lance un pierre-feuille-ciseaux contre un inconnu, au meilleur des 3.',2],
+ ['duo','Racontez-vous à voix haute une anecdote gênante sur l\'autre, devant un passant.',2],
+ ['duo','Prenez une photo de couple romantique dans un décor de votre choix.',2],
+ ['duo','Main dans la main, sautillez sur 15 pas.',1],
+ ['duo','Inventez et exécutez une chorégraphie synchronisée de 10 secondes.',2],
+ ['duo','Fais un micro-trottoir : ta sœur t\'interviewe devant un inconnu.',2],
+ ['duo','Échangez un accessoire (écharpe, bonnet…) jusqu\'au prochain défi.',1],
+ ['chance','BONUS : fais vraiment rire un inconnu (un vrai rire, pas poli).',4],
+ ['chance','BONUS : ta sœur invente un défi, tu l\'exécutes !',3],
+ ['chance','BONUS : fais applaudir 3 personnes en même temps.',4],
+ ['chance','JACKPOT : obtiens un câlin ou un high five de 2 inconnus.',5],
+ ['chance','BONUS : offre un compliment sincère à 3 inconnus.',3]
+];
+
+const $=id=>document.getElementById(id);
+const KEY='roue-a-gage-v1';
+let S={phase:'home',dur:10,penalty:true,endAt:0,left:0,paused:false,pot:0,done:[],skipped:0,used:{},pending:null,over:false,rot:0,total:0,record:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let spinning=false;
+
+/* ---------- sons / vibrations ---------- */
+let AC=null;
+function beep(f,d,t='sine',v=.15,at=0){
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+at;
+    o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.0001,s+d);
+    o.connect(g).connect(AC.destination);o.start(s);o.stop(s+d);
+  }catch(e){}
+}
+const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const fanfare=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.25,'triangle',.18,i*.1));
+const buzz=()=>{beep(180,.3,'sawtooth',.12);beep(140,.35,'sawtooth',.12,.15)};
+
+/* ---------- wake lock ---------- */
+let wl=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&S.phase==='game'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wl=null;keepAwake();tick()}});
+
+/* ---------- écrans ---------- */
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const eur=n=>n+' €';
+
+/* ---------- accueil ---------- */
+function renderHome(){
+  $('dur').textContent=S.dur+' min';
+  $('pen').classList.toggle('on',S.penalty);
+  $('rec').textContent=S.record?'🏆 Record : '+eur(S.record):'';
+  show('home');
+}
+$('dm').onclick=()=>{S.dur=Math.max(1,S.dur-1);renderHome();save()};
+$('dp').onclick=()=>{S.dur=Math.min(60,S.dur+1);renderHome();save()};
+$('pen').onclick=()=>{S.penalty=!S.penalty;renderHome();save()};
+$('go').onclick=()=>{
+  beep(660,.1);
+  Object.assign(S,{phase:'game',endAt:Date.now()+S.dur*60000,left:S.dur*60000,paused:false,pot:0,done:[],skipped:0,used:{},pending:null,over:false});
+  save();enterGame();
+};
+
+/* ---------- roue ---------- */
+const cv=$('wheel'),ctx=cv.getContext('2d');
+let W=300;
+function sizeWheel(){
+  const top=document.querySelector('.top').offsetHeight, bot=document.querySelector('.bottom').offsetHeight;
+  const availH=window.innerHeight-top-bot-70;
+  W=Math.floor(Math.max(180,Math.min(window.innerWidth-40,availH,460)));
+  const r=window.devicePixelRatio||1;
+  cv.style.width=cv.style.height=W+'px';cv.width=cv.height=Math.round(W*r);
+  drawWheel(S.rot);
+}
+function drawWheel(rot){
+  const r=window.devicePixelRatio||1,R=cv.width/2,n=SEG.length,a=Math.PI*2/n;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.translate(R,R);
+  ctx.beginPath();ctx.arc(0,0,R-2,0,7);ctx.fillStyle='#fff';ctx.fill();
+  ctx.rotate(rot);
+  for(let i=0;i<n;i++){
+    const c=CATS[SEG[i]];
+    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,R-9*r,i*a,(i+1)*a);ctx.closePath();
+    ctx.fillStyle=c.c;ctx.fill();ctx.lineWidth=2*r;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.stroke();
+    ctx.save();ctx.rotate(i*a+a/2);ctx.textAlign='right';ctx.textBaseline='middle';
+    ctx.font=`${Math.round(R*.2)}px system-ui,"Segoe UI Emoji","Apple Color Emoji",sans-serif`;
+    ctx.fillStyle='#fff';ctx.fillText(c.e,R-R*.12,0);
+    ctx.font=`900 ${Math.round(R*.095)}px system-ui,sans-serif`;
+    ctx.lineWidth=3*r;ctx.strokeStyle='rgba(0,0,0,.35)';ctx.strokeText(c.n.toUpperCase(),R-R*.36,0);ctx.fillText(c.n.toUpperCase(),R-R*.36,0);
+    ctx.restore();
+  }
+  ctx.setTransform(1,0,0,1,0,0);
+}
+const segAt=rot=>{const a=Math.PI*2/SEG.length;let p=((-Math.PI/2-rot)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);return Math.floor(p/a)};
+
+function spin(){
+  if(spinning||S.pending!==null||S.paused||S.over)return;
+  spinning=true;$('spin').disabled=true;$('pbtn').disabled=true;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
+  const n=SEG.length,a=Math.PI*2/n,target=Math.floor(Math.random()*n),off=(Math.random()-.5)*.7;
+  const base=-Math.PI/2-(target+.5+off)*a;
+  let end=base+Math.PI*2*Math.ceil((S.rot-base)/(Math.PI*2));
+  end+=Math.PI*2*(4+Math.floor(Math.random()*3));
+  const start=S.rot,dur=4200+Math.random()*1200,t0=performance.now();let last=segAt(start);
+  (function frame(now){
+    const t=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-t,4);
+    S.rot=start+(end-start)*e;drawWheel(S.rot);
+    const s=segAt(S.rot);if(s!==last){last=s;beep(900,.04,'square',.05);vib(8)}
+    if(t<1)requestAnimationFrame(frame);
+    else{spinning=false;S.rot=end%(Math.PI*2);drawWheel(S.rot);pickDare(SEG[target]);}
+  })(t0);
+}
+$('spin').onclick=spin;$('ww').onclick=spin;
+
+/* ---------- défis ---------- */
+function pickDare(cat){
+  const idx=DARES.map((d,i)=>d[0]===cat?i:-1).filter(i=>i>=0);
+  let used=S.used[cat]||[];
+  let pool=idx.filter(i=>!used.includes(i));
+  if(!pool.length){used=[];pool=idx}
+  const pick=pool[Math.floor(Math.random()*pool.length)];
+  S.used[cat]=[...used,pick];S.pending=pick;save();
+  fanfare();vib([60,40,60]);showCard();
+}
+function showCard(){
+  if(S.pending===null){$('card').classList.remove('on');return}
+  const d=DARES[S.pending],c=CATS[d[0]];
+  $('sheet').style.setProperty('--c',c.c);
+  $('cem').textContent=c.e;$('ccat').textContent=c.n;$('ctxt').textContent=d[1];
+  $('cval').textContent='+'+d[2]+' €';
+  $('donesm').textContent='+'+d[2]+' €';
+  $('skipsm').textContent=S.penalty?'−1 €':'0 €';
+  $('clate').style.display=S.over?'block':'none';
+  $('card').classList.add('on');
+}
+function resolve(ok){
+  const d=DARES[S.pending];
+  if(ok){S.pot+=d[2];S.done.push(d[1]);fanfare();vib(80);bumpPot()}
+  else{S.skipped++;if(S.penalty)S.pot=Math.max(0,S.pot-1);buzz();vib([40,30,40])}
+  S.pending=null;save();
+  $('card').classList.remove('on');
+  renderGame();
+  if(S.over||S.left<=0)endGame();
+  else{$('spin').disabled=false;$('pbtn').disabled=false}
+}
+$('done').onclick=()=>resolve(true);
+$('skip').onclick=()=>resolve(false);
+function bumpPot(){const b=$('pot').querySelector('b');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
+
+/* ---------- partie ---------- */
+function enterGame(){
+  show('game');renderGame();sizeWheel();
+  $('spin').disabled=S.over||S.pending!==null;$('pbtn').disabled=S.pending!==null;
+  $('pause').classList.toggle('on',S.paused);
+  showCard();keepAwake();tick();
+}
+function renderGame(){
+  const left=S.paused?S.left:S.endAt-Date.now();
+  $('timer').querySelector('b').textContent=fmt(left);
+  $('timer').classList.toggle('low',left<=60000&&left>0);
+  $('pot').querySelector('b').textContent=eur(S.pot);
+  const n=S.done.length;$('cnt').textContent=n+(n>1?' défis réussis':' défi réussi');
+}
+function tick(){
+  if(S.phase!=='game')return;
+  if(!S.paused){
+    S.left=S.endAt-Date.now();
+    if(S.left<=0){S.left=0;renderGame();timeUp();return}
+  }
+  renderGame();
+}
+setInterval(tick,250);
+function timeUp(){
+  if(S.over)return;
+  if(S.pending!==null||spinning){S.over=true;buzz();vib([200,100,200]);save();if(S.pending!==null)showCard()}
+  else endGame();
+}
+$('pbtn').onclick=()=>{
+  if(spinning||S.pending!==null)return;
+  S.paused=true;S.left=Math.max(0,S.endAt-Date.now());save();$('pause').classList.add('on');
+};
+$('resume').onclick=()=>{S.paused=false;S.endAt=Date.now()+S.left;save();$('pause').classList.remove('on')};
+$('quit').onclick=()=>{
+  if(spinning)return;
+  if(confirm('Terminer la partie maintenant ?')){S.pending=null;$('card').classList.remove('on');endGame()}
+};
+
+/* ---------- fin ---------- */
+function endGame(){
+  S.phase='end';S.over=false;S.pending=null;S.paused=false;
+  const newRec=S.pot>S.record&&S.pot>0;if(newRec)S.record=S.pot;
+  save();
+  $('card').classList.remove('on');$('pause').classList.remove('on');
+  $('epot').textContent=eur(S.pot);
+  $('ebadge').innerHTML=newRec?'<span class="badge">🏆 NOUVEAU RECORD !</span>':(S.record?'<span class="sub">Record : '+eur(S.record)+'</span>':'');
+  const n=S.done.length;
+  $('estats').textContent=n+(n>1?' défis réussis':' défi réussi')+' · '+S.skipped+(S.skipped>1?' passés':' passé');
+  $('elist').innerHTML=n?S.done.map(t=>'<div>✅ '+t.replace(/</g,'&lt;')+'</div>').join(''):'<div>Aucun défi réussi… la prochaine fois !</div>';
+  show('end');
+  if(S.pot>0){fanfare();confetti()}else buzz();
+  try{wl&&wl.release()}catch(e){}
+}
+$('again').onclick=()=>{S.phase='home';save();renderHome()};
+
+/* ---------- confettis ---------- */
+function confetti(){
+  const c=$('confetti'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const cols=['#ffd23f','#ff5d8f','#06d6a0','#4cc9f0','#fb5607','#9b5de5'];
+  const P=Array.from({length:140},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.6,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,s:5+Math.random()*7,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[Math.floor(Math.random()*cols.length)]}));
+  const t0=performance.now();
+  (function f(now){
+    x.clearRect(0,0,c.width,c.height);
+    P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});
+    if(now-t0<4500)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height);
+  })(t0);
+}
+
+/* ---------- démarrage ---------- */
+addEventListener('resize',()=>{if(S.phase==='game')sizeWheel()});
+if(S.phase==='game'){ // reprise après rechargement
+  if(!S.paused&&S.endAt-Date.now()<=0&&S.pending===null)endGame();
+  else{if(!S.paused&&S.endAt-Date.now()<=0)S.over=true;enterGame()}
+}else if(S.phase==='end'){S.phase='home';renderHome()}
+else renderHome();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
