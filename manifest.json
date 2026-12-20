@@ -1,13 +1,13 @@
 {
-  "name": "Roue à gages",
-  "short_name": "Roue à gages",
+  "name": "La roue d'Ambre",
+  "short_name": "Roue d'Ambre",
   "description": "Roue à gages de rue avec chrono et cagnotte",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1b1035",
-  "theme_color": "#1b1035",
+  "background_color": "#a9d8ff",
+  "theme_color": "#a9d8ff",
   "lang": "fr",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
